@@ -12,7 +12,7 @@ local function build()
         function(v) db.tooltip = v end)
     win:AddSlider("Count as better when ahead by", 0, 30, 1, function() return db.minGainPct end,
         function(v) db.minGainPct = v; ns.RefreshBags() end, function(v) return v == 0 and "any gain" or ("%d%%"):format(v) end)
-    win:AddCheck("Sell at vendors: gray items, and gear you can't use or that is worse than yours (soulbound greens only, none with Enchanting; blue and better never)",
+    win:AddCheck("Sell at vendors: gray items, and white / green gear you can't use or that is no better than yours (greens kept with Enchanting or when worth 2x on the auction house; blue and better never)",
         function() return db.autoSell end, function(v) db.autoSell = v or nil end)
     win:AddCheck("Minimap button", function() return not db.minimapHide end,
         function(v) db.minimapHide = not v; mini:UpdateShown() end)

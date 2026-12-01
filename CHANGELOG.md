@@ -1,3 +1,7 @@
+## 0.3.3
+
+- The "Sell at vendors" option describes what 0.3.2 sells (it still said "soulbound greens only").
+
 ## 0.3.2
 
 - Sell at vendors: white and green gear that is no better than what you wear goes too, worn or not, bound or not. Kept: blue and better, greens when you have Enchanting, and an unbound green that sells on the auction house (Auctionator) for at least twice the vendor price.
