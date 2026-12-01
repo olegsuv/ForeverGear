@@ -78,6 +78,13 @@ local function isRed(c)
     return type(r) == "number" and r > 0.95 and (g or 0) < 0.25 and (b or 0) < 0.25
 end
 
+-- "Requires Level 40": the red line of an item you will wear later, not of one you can't use
+local LEVEL_LINE = ITEM_MIN_LEVEL and ("^" .. ITEM_MIN_LEVEL:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%d", "%%d+") .. "$")
+
+local function levelLine(text)
+    return LEVEL_LINE ~= nil and text:find(LEVEL_LINE) ~= nil
+end
+
 local function tooltipLines(link)
     if not (C_TooltipInfo and C_TooltipInfo.GetHyperlink) then return nil end
     local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
@@ -128,8 +135,8 @@ local function itemScore(link)
         for _, line in ipairs(lines) do
             local text = line.leftText
             if type(text) == "string" and text ~= "" and not secret(text) then
-                if isRed(line.leftColor) or isRed(line.rightColor) then
-                    -- red text in an item tooltip: wrong level, class or weapon/armor skill
+                if (isRed(line.leftColor) or isRed(line.rightColor)) and not levelLine(text) then
+                    -- red text in an item tooltip: wrong class or weapon / armor skill
                     usable = false
                 end
                 local lower = text:lower()
@@ -147,6 +154,8 @@ local function itemScore(link)
     else
         return nil -- tooltip not ready
     end
+    -- a hunter's shots need a bow, gun or crossbow: a thrown weapon is a dead ranged slot
+    if equipLoc == "INVTYPE_THROWN" and select(2, UnitClass("player")) == "HUNTER" then usable = false end
 
     score = math.floor(score * 10 + 0.5) / 10
     cache[link] = { score = score, usable = usable, loc = equipLoc }
@@ -225,6 +234,12 @@ function ns.EquippedScore(equipLoc)
     return best, true
 end
 
+-- your level is still below the item's requirement
+function ns.LevelLocked(link)
+    local minLevel = select(5, C_Item.GetItemInfo(link))
+    return type(minLevel) == "number" and minLevel > (UnitLevel("player") or 0)
+end
+
 function ns.IsEquipped(link)
     for s = 1, 19 do
         if GetInventoryItemLink("player", s) == link then return true end
@@ -239,7 +254,7 @@ function ns.IsUpgrade(link)
         if usable == false then return false end
         return nil
     end
-    if not usable or score <= 0 or ns.IsEquipped(link) then return false end
+    if not usable or score <= 0 or ns.IsEquipped(link) or ns.LevelLocked(link) then return false end
     local eq = ns.EquippedScore(loc)
     if eq == false then return false end
     if eq == nil then return nil end

@@ -1,3 +1,11 @@
+## 0.3.2
+
+- Sell at vendors: white and green gear that is no better than what you wear goes too, worn or not, bound or not. Kept: blue and better, greens when you have Enchanting, and an unbound green that sells on the auction house (Auctionator) for at least twice the vendor price.
+- Gear you are too low for is no longer "can't use": the tooltip compares it with what you wear, the arrow comes once you reach its level, and it isn't sold when it will be an upgrade.
+- Hunters: thrown weapons are "can't use" (hunter shots need a bow, gun or crossbow), no more "upgrade" over your gun.
+- After selling, a chat line lists the gear that went and why.
+- Forever Loot (1.3.3+) offers what Forever Gear would sell as junk when your bags are full.
+
 ## 0.3.1
 
 - Green arrow on group loot rolls too (on the item's icon, before you pick need / greed / pass).
