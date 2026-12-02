@@ -1,3 +1,7 @@
+## 0.3.5
+
+- Baganator: the green upgrade arrow works there too. Forever Gear registers as a Baganator upgrade plugin and Baganator picks it when no other is chosen (else choose "Forever Gear" in Baganator > Customise > Icons > Upgrade plugin).
+
 ## 0.3.4
 
 - Settings live in the game's Options > AddOns > Forever Gear; the minimap button, the addons menu and `/fgear` open them there.

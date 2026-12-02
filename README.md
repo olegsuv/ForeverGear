@@ -6,7 +6,7 @@
 
 For **WoW Forever** (Interface 16001):
 
-- Green arrow on bag items that are better than what you wear (Bagnon and the default bags).
+- Green arrow on bag items that are better than what you wear (default bags, Bagnon and Baganator).
 - "Upgrade score" line in every gear tooltip, including the "Equipped" comparison tooltip,
   with the difference to what you wear.
 

@@ -55,7 +55,37 @@ local function refreshBagnon()
     local B = _G.Bagnon or _G.BagBrother
     if B and B.Frames and B.Frames.Update then pcall(B.Frames.Update, B.Frames) end
 end
-ns.RefreshBags = refreshBagnon
+
+---------------------------------------------------------------------------
+-- Baganator: its own upgrade arrow (a corner widget) asks an "upgrade plugin"; we register one.
+-- Baganator picks it when no other plugin is chosen (Customise > Icons > Upgrade plugin).
+---------------------------------------------------------------------------
+local BAGANATOR_ID = "forever_gear"
+local baganatorHooked = false
+
+local function hookBaganator()
+    if baganatorHooked then return true end
+    local api = _G.Baganator and _G.Baganator.API
+    if not (api and api.RegisterUpgradePlugin) then return false end
+    local ok = pcall(api.RegisterUpgradePlugin, "Forever Gear", BAGANATOR_ID, function(link)
+        if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return false end
+        local fine, up = pcall(ns.IsUpgrade, link)
+        if not fine then return false end
+        return up -- nil = not loaded yet, Baganator asks again
+    end)
+    baganatorHooked = ok
+    return ok
+end
+
+local function refreshBaganator()
+    local api = baganatorHooked and _G.Baganator and _G.Baganator.API
+    if api and api.RequestItemButtonsRefresh then pcall(api.RequestItemButtonsRefresh) end
+end
+
+ns.RefreshBags = function()
+    refreshBagnon()
+    refreshBaganator()
+end
 
 local function hookBagnon()
     local B = _G.Bagnon or _G.BagBrother
@@ -152,6 +182,7 @@ local function refreshSoon(delay)
     C_Timer.After(delay or 0.3, function()
         scheduled = false
         if usingBagnon then refreshBagnon() else updateDefaultBags() end
+        refreshBaganator()
     end)
 end
 
@@ -166,8 +197,10 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             ns.db = ForeverGearDB
         end
         if not usingBagnon then usingBagnon = hookBagnon() end
+        hookBaganator()
     elseif event == "PLAYER_LOGIN" then
         if not usingBagnon then usingBagnon = hookBagnon() end
+        hookBaganator()
         if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType then
             TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
                 pcall(addScoreLine, tt, data)
