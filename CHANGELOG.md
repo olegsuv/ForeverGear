@@ -1,3 +1,7 @@
+## 0.3.4
+
+- Settings live in the game's Options > AddOns > Forever Gear; the minimap button, the addons menu and `/fgear` open them there.
+
 ## 0.3.3
 
 - The "Sell at vendors" option describes what 0.3.2 sells (it still said "soulbound greens only").

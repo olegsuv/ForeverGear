@@ -23,6 +23,6 @@ on the auction house (Auctionator), and gear that will be an upgrade once you re
 
 ![Settings window](media/screenshot-settings.png)
 
-`/fgear` – settings (also the minimap button and the addons menu).
+`/fgear` – settings in Options > AddOns (also the minimap button and the addons menu).
 
 MIT License.
