@@ -10,7 +10,11 @@ For **WoW Forever** (Interface 16001):
 - "Upgrade score" line in every gear tooltip, including the "Equipped" comparison tooltip,
   with the difference to what you wear.
 
-- Green arrow on group loot rolls, before you pick need / greed / pass.
+- The same arrow wherever an item shows before it is yours: the loot window, group loot rolls
+  (before you pick need / greed / pass), the "You received" toast, quest rewards and the
+  merchant.
+
+![Green arrow on a group loot roll](media/screenshot-roll.png)
 
 The score weighs stats for your class (rough leveling values), weapon damage per second
 and "Equip:" bonuses. Items you can't use (armor or weapon skill, class; thrown weapons for

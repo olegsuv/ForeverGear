@@ -116,7 +116,7 @@ end
 ---------------------------------------------------------------------------
 -- Default bags (no Bagnon): our own small arrow on container buttons
 ---------------------------------------------------------------------------
--- the green arrow on a button (bag slot, loot roll icon...)
+-- the green arrow on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...)
 local function arrowOn(button, show)
     if show and not button.foreverGearArrow then
         local t = button:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -154,6 +154,101 @@ local function markRollFrames()
     end
 end
 
+---------------------------------------------------------------------------
+-- The arrow everywhere else an item shows before it is yours: the loot window, the "You
+-- received" toast, quest rewards (giver, quest log, map) and the merchant (Blizzard's frames;
+-- read from the forever branch of the UI source, 12/2026)
+---------------------------------------------------------------------------
+local function markLink(button, link)
+    if button then arrowOn(button, upgradeOf(link)) end
+end
+
+-- loot window: one row per slot, Init fills the icon (also on LOOT_SLOT_CHANGED)
+local function markLootRow(row)
+    if not (row and row.Item and row.GetSlotIndex) then return end
+    local ok, slot = pcall(row.GetSlotIndex, row)
+    local okLink, link = pcall(GetLootSlotLink, ok and slot or 0)
+    markLink(row.Item, okLink and link or nil)
+end
+
+local function markLootRows()
+    local box = LootFrame and LootFrame.ScrollBox
+    if not (box and box.ForEachFrame and LootFrame:IsShown()) then return end
+    pcall(box.ForEachFrame, box, markLootRow)
+end
+
+-- the toast: the item sits in frame.lootItem (LootItemExtended), the link in frame.hyperlink
+local function markToast(frame, link)
+    if not frame then return end
+    local item = frame.lootItem or frame
+    markLink(item, frame.hyperlink or link)
+end
+
+-- quest rewards: the buttons of the rewards frame in use (giver, quest log popup or the map)
+local function markQuestRewards()
+    local rewards = QuestInfoFrame and QuestInfoFrame.rewardsFrame
+    if not (rewards and rewards.RewardButtons and rewards:IsShown()) then return end
+    local fromLog = QuestInfoFrame.questLog
+    for _, button in ipairs(rewards.RewardButtons) do
+        if button:IsShown() and button.objectType == "item" and button.type then
+            local get = fromLog and GetQuestLogItemLink or GetQuestItemLink
+            local ok, link = pcall(get, button.type, button:GetID())
+            markLink(button, ok and link or nil)
+        else
+            arrowOn(button, false)
+        end
+    end
+end
+
+-- merchant: the page's buttons (the buyback tab reuses them)
+local function markMerchant()
+    if not (MerchantFrame and MerchantFrame:IsShown()) then return end
+    local buyback = MerchantFrame.selectedTab ~= 1
+    for i = 1, 12 do
+        local button = _G["MerchantItem" .. i .. "ItemButton"]
+        if button then
+            local link
+            if button:IsShown() then
+                local get = buyback and GetBuybackItemLink or GetMerchantItemLink
+                local ok, l = pcall(get, button:GetID()); link = ok and l or nil
+            end
+            markLink(button, link)
+        end
+    end
+    local bb = MerchantBuyBackItemItemButton
+    if bb and bb:IsShown() then
+        local ok, link = pcall(GetBuybackItemLink, GetNumBuybackItems and GetNumBuybackItems() or 0)
+        markLink(bb, ok and link or nil)
+    end
+end
+
+-- every place at once (items that loaded late, a change of what you wear)
+local function markElsewhere()
+    pcall(markLootRows); pcall(markQuestRewards); pcall(markMerchant)
+end
+
+local function hookElsewhere()
+    if LootFrameElementMixin and LootFrameElementMixin.Init then
+        pcall(hooksecurefunc, LootFrameElementMixin, "Init", markLootRow)
+    end
+    -- the alert queue keeps the set-up function by value: the hook goes on the field
+    if LootAlertSystem and LootAlertSystem.setUpFunction then
+        pcall(hooksecurefunc, LootAlertSystem, "setUpFunction", markToast)
+    end
+    if LootUpgradeAlertSystem and LootUpgradeAlertSystem.setUpFunction then
+        pcall(hooksecurefunc, LootUpgradeAlertSystem, "setUpFunction", markToast)
+    end
+    if LootWonAlertFrame_SetUp then pcall(hooksecurefunc, "LootWonAlertFrame_SetUp", markToast) end
+    if QuestInfo_ShowRewards then
+        pcall(hooksecurefunc, "QuestInfo_ShowRewards", function()
+            markQuestRewards()
+            C_Timer.After(0.3, markQuestRewards) -- the items load after the frame
+        end)
+    end
+    if MerchantFrame_UpdateMerchantInfo then pcall(hooksecurefunc, "MerchantFrame_UpdateMerchantInfo", markMerchant) end
+    if MerchantFrame_UpdateBuybackInfo then pcall(hooksecurefunc, "MerchantFrame_UpdateBuybackInfo", markMerchant) end
+end
+
 local function eachShownButton(frame)
     if not (frame and frame:IsShown() and frame.EnumerateValidItems) then return end
     for _, button in frame:EnumerateValidItems() do
@@ -183,6 +278,7 @@ local function refreshSoon(delay)
         scheduled = false
         if usingBagnon then refreshBagnon() else updateDefaultBags() end
         refreshBaganator()
+        markElsewhere()
     end)
 end
 
@@ -207,6 +303,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             end)
         end
         if ns.InitOptions then ns.InitOptions() end
+        hookElsewhere()
+    elseif event == "LOOT_OPENED" or event == "QUEST_ITEM_UPDATE" then
+        C_Timer.After(0, markElsewhere)
     elseif event == "PLAYER_LEVEL_UP" or event == "SKILL_LINES_CHANGED" then
         ns.ClearCache()
         refreshSoon(0.1)
@@ -224,7 +323,8 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 end)
 
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-                     "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "START_LOOT_ROLL" }) do
+                     "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "START_LOOT_ROLL",
+                     "LOOT_OPENED", "QUEST_ITEM_UPDATE" }) do
     pcall(frame.RegisterEvent, frame, e)
 end
 
