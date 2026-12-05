@@ -1,3 +1,7 @@
+## 0.3.8
+
+- Quest rewards get their marks again. The quest window keeps its reward routine by value, so the addon's hook on it never ran and the choice of rewards stayed unmarked; the addon now hooks the routine that shows the quest's details and rewards.
+
 ## 0.3.7
 
 - Every place that showed the green arrow (bags, loot window, group loot rolls, the "You received" toast, quest rewards, merchant) now also marks the rest: a red arrow down on gear worse than yours, "=" on gear the same as yours (or the very item you wear), a red X on gear you can't use (class, armor or weapon skill). Items that are not gear, or that the addon can't compare (a dagger against your shield), stay unmarked. In Bagnon its own arrow stays for "better" and the other marks are added.

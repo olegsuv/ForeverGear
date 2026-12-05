@@ -307,8 +307,10 @@ local function hookElsewhere()
         pcall(hooksecurefunc, LootUpgradeAlertSystem, "setUpFunction", markToast)
     end
     if LootWonAlertFrame_SetUp then pcall(hooksecurefunc, "LootWonAlertFrame_SetUp", markToast) end
-    if QuestInfo_ShowRewards then
-        pcall(hooksecurefunc, "QuestInfo_ShowRewards", function()
+    -- the quest templates keep QuestInfo_ShowRewards by value, so a hook on it never runs;
+    -- QuestInfo_Display is called by name whenever a quest's details or rewards are shown
+    if QuestInfo_Display then
+        pcall(hooksecurefunc, "QuestInfo_Display", function()
             markQuestRewards()
             C_Timer.After(0.3, markQuestRewards) -- the items load after the frame
         end)
