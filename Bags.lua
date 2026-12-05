@@ -103,6 +103,14 @@ local function hookBagnon()
         return up -- nil = not loaded yet, Bagnon asks again shortly
     end
     Item.foreverGearHooked = true
+    -- Bagnon's arrow says "better"; the other marks (worse, same, can't use) are ours
+    if Item.UpdateUpgradeIcon then
+        pcall(hooksecurefunc, Item, "UpdateUpgradeIcon", function(self)
+            local link = self.info and self.info.hyperlink
+            if type(link) ~= "string" then markOn(self, nil) return end
+            markOn(self, verdictOf(link), true)
+        end)
+    end
     -- subclasses (bag/bank buttons) normally inherit it; set it on them too in case they copied methods
     for _, name in ipairs({ "ContainerItem", "BankItem", "InventoryItem" }) do
         local cls = B[name]
@@ -116,41 +124,99 @@ end
 ---------------------------------------------------------------------------
 -- Default bags (no Bagnon): our own small arrow on container buttons
 ---------------------------------------------------------------------------
--- the green arrow on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...)
-local function arrowOn(button, show)
-    if show and not button.foreverGearArrow then
-        local t = button:CreateTexture(nil, "OVERLAY", nil, 7)
+-- the mark on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...): a
+-- green arrow up (better), a red arrow down (worse), "=" (the same) or a red X (can't use it)
+local function markOn(button, verdict, skipUp)
+    local m = button.foreverGearMark
+    if not verdict or (skipUp and verdict == "up") then
+        if m then m:Hide() end
+        return
+    end
+    if not m then
+        m = CreateFrame("Frame", nil, button)
+        m:SetAllPoints()
+        m:SetFrameLevel(button:GetFrameLevel() + 5)
+        local t = m:CreateTexture(nil, "OVERLAY", nil, 7)
         local okAtlas = pcall(t.SetAtlas, t, "bags-greenarrow", true)
         if not okAtlas or not t:GetAtlas() then
             t:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
             t:SetSize(16, 16)
         end
         t:SetPoint("TOPLEFT", 1, -1)
-        button.foreverGearArrow = t
+        m.arrow = t
+        m.text = m:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        m.text:SetPoint("TOPLEFT", 3, -1)
+        button.foreverGearMark = m
     end
-    if button.foreverGearArrow then button.foreverGearArrow:SetShown(show and true or false) end
+    if verdict == "up" or verdict == "down" then
+        m.text:Hide()
+        if verdict == "up" then
+            m.arrow:SetRotation(0); m.arrow:SetDesaturated(false); m.arrow:SetVertexColor(1, 1, 1)
+        else
+            m.arrow:SetRotation(math.pi); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.25, 0.25)
+        end
+        m.arrow:Show()
+    else
+        m.arrow:Hide()
+        if verdict == "same" then
+            m.text:SetText("="); m.text:SetTextColor(0.85, 0.85, 0.85)
+        else
+            m.text:SetText("X"); m.text:SetTextColor(1, 0.25, 0.25)
+        end
+        m.text:Show()
+    end
+    m:Show()
 end
 
-local function upgradeOf(link)
-    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return false end
-    local ok, up = pcall(ns.IsUpgrade, link)
-    return ok and up or false
+local function verdictOf(link)
+    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return nil end
+    local ok, v = pcall(ns.Verdict, link)
+    return ok and v or nil
 end
 
 local function markButton(button, bag, slot)
     if not button then return end
-    arrowOn(button, upgradeOf(C_Container.GetContainerItemLink(bag, slot)))
+    markOn(button, verdictOf(C_Container.GetContainerItemLink(bag, slot)))
 end
 
--- group loot: the arrow on the roll frame's icon, before you pick need / greed / pass
+-- a green frame around a roll button: the one to press
+local function frameOn(button, show)
+    if not button then return end
+    local h = button.foreverGearFrame
+    if show and not h then
+        h = CreateFrame("Frame", nil, button, "BackdropTemplate")
+        h:SetAllPoints() -- the button's own size
+        h:SetFrameLevel(button:GetFrameLevel() + 5)
+        h:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+        h:SetBackdropBorderColor(0.2, 1, 0.3, 1)
+        button.foreverGearFrame = h
+    end
+    if h then h:SetShown(show and true or false) end
+end
+
+-- group loot: the mark on the roll frame's icon and a green frame around the button to press:
+-- Need on something better, Greed on anything else the addon can judge (to sell or
+-- disenchant), either only when the game allows it. Plain items (recipes, bags...) get nothing
+local function markRollFrame(f)
+    if not (f and f.rollID and f:IsShown()) then return end
+    local ok, link = pcall(GetLootRollItemLink, f.rollID)
+    local v = ok and verdictOf(link) or nil
+    markOn(f.IconFrame or f, v)
+    local c = f.LootButtonContainer or f
+    local need, greed = c.NeedButton, c.GreedButton
+    local pick
+    if v == "up" and need and need:IsShown() and need:IsEnabled() then
+        pick = need
+    elseif v and greed and greed:IsShown() and greed:IsEnabled() then
+        pick = greed
+    end
+    frameOn(need, pick == need)
+    frameOn(greed, pick == greed)
+end
+
 local function markRollFrames()
     for i = 1, NUM_GROUP_LOOT_FRAMES or 4 do
-        local f = _G["GroupLootFrame" .. i]
-        if f and f:IsShown() and f.rollID then
-            local ok, link = pcall(GetLootRollItemLink, f.rollID)
-            local icon = f.IconFrame or f
-            arrowOn(icon, ok and upgradeOf(link))
-        end
+        pcall(markRollFrame, _G["GroupLootFrame" .. i])
     end
 end
 
@@ -160,7 +226,7 @@ end
 -- read from the forever branch of the UI source, 12/2026)
 ---------------------------------------------------------------------------
 local function markLink(button, link)
-    if button then arrowOn(button, upgradeOf(link)) end
+    if button then markOn(button, verdictOf(link)) end
 end
 
 -- loot window: one row per slot, Init fills the icon (also on LOOT_SLOT_CHANGED)
@@ -195,7 +261,7 @@ local function markQuestRewards()
             local ok, link = pcall(get, button.type, button:GetID())
             markLink(button, ok and link or nil)
         else
-            arrowOn(button, false)
+            markOn(button, nil)
         end
     end
 end
@@ -224,10 +290,12 @@ end
 
 -- every place at once (items that loaded late, a change of what you wear)
 local function markElsewhere()
-    pcall(markLootRows); pcall(markQuestRewards); pcall(markMerchant)
+    pcall(markLootRows); pcall(markQuestRewards); pcall(markMerchant); markRollFrames()
 end
 
 local function hookElsewhere()
+    -- the roll frame, right after the game fills it (the timers below catch late items)
+    if GroupLootFrame_SetupItemDisplay then pcall(hooksecurefunc, "GroupLootFrame_SetupItemDisplay", markRollFrame) end
     if LootFrameElementMixin and LootFrameElementMixin.Init then
         pcall(hooksecurefunc, LootFrameElementMixin, "Init", markLootRow)
     end

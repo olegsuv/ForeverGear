@@ -1,3 +1,8 @@
+## 0.3.7
+
+- Every place that showed the green arrow (bags, loot window, group loot rolls, the "You received" toast, quest rewards, merchant) now also marks the rest: a red arrow down on gear worse than yours, "=" on gear the same as yours (or the very item you wear), a red X on gear you can't use (class, armor or weapon skill). Items that are not gear, or that the addon can't compare (a dagger against your shield), stay unmarked. In Bagnon its own arrow stays for "better" and the other marks are added.
+- Group loot: a green frame around the button to press. Need when the item is better than yours, Greed on any other gear the addon can judge (to sell or disenchant); only when the game allows that button. Recipes, bags and the like get no frame.
+
 ## 0.3.6
 
 - The green arrow is on the item wherever it shows before it is yours: the loot window, the "You received" toast, quest rewards (quest giver, quest log, map) and the merchant (buyback too), not only on the group loot roll and in the bags.

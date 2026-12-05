@@ -166,7 +166,7 @@ end
 function ns.ItemScore(link)
     local ok, score, usable, loc = pcall(itemScore, link)
     if ok then return score, usable, loc end
-    return nil, false
+    return nil
 end
 
 -- what sits in the off hand: a shield or a held item is a choice (tank, caster), not
@@ -259,6 +259,25 @@ function ns.IsUpgrade(link)
     if eq == false then return false end
     if eq == nil then return nil end
     return ns.Ahead(score, eq) > 0
+end
+
+-- the item next to what you wear: "up" (better), "down" (worse), "same" (the same score, or
+-- the very item you wear), "no" (you can't use it: wrong class, armor or weapon skill). nil
+-- when it is not gear, not loaded yet, not comparable (a dagger against your shield) or
+-- still above your level
+function ns.Verdict(link)
+    local score, usable, loc = ns.ItemScore(link)
+    if loc and (SKIP[loc] or not SLOTS[loc]) then return nil end
+    if usable == false then return "no" end
+    if score == nil then return nil end
+    if ns.IsEquipped(link) then return "same" end
+    if ns.LevelLocked(link) then return nil end
+    local eq = ns.EquippedScore(loc)
+    if not eq then return nil end
+    local a = ns.Ahead(score, eq)
+    if a > 0 then return "up" end
+    if a < 0 then return "down" end
+    return "same"
 end
 
 -- 1 better, -1 worse, 0 the same: a difference counts past minGainPct % of what you wear

@@ -6,7 +6,7 @@ local win, mini
 local function build()
     local db = ns.db
     win = ns.UI.Window("ForeverGearOptions", "Forever Gear", 320)
-    win:AddCheck("Green arrow on better items in bags", function() return db.arrows end,
+    win:AddCheck("Marks on items: green arrow = better than yours, red arrow = worse, = the same, red X = can't use (bags, loot, rolls, quest rewards, merchant)", function() return db.arrows end,
         function(v) db.arrows = v; ns.RefreshBags() end)
     win:AddCheck("Upgrade score in item tooltips", function() return db.tooltip end,
         function(v) db.tooltip = v end)
