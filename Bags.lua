@@ -194,13 +194,36 @@ local function frameOn(button, show)
     if h then h:SetShown(show and true or false) end
 end
 
+-- a recipe: "up" for a profession you have and not learned yet, "same" when you know it, "no"
+-- for a profession you don't have; nil when it is no recipe (or a book of no profession)
+local RECIPE_CLASS = Enum.ItemClass and Enum.ItemClass.Recipe or 9
+local function recipeVerdict(link)
+    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return nil end
+    local _, _, _, _, _, classID, subID = C_Item.GetItemInfoInstant(link)
+    if classID ~= RECIPE_CLASS or not subID or subID == 0 then return nil end
+    local prof = GetItemSubClassInfo(RECIPE_CLASS, subID)
+    if not prof then return nil end
+    local mine = { GetProfessions() } -- prof1, prof2, first aid, fishing, cooking (nil when none)
+    local has = false
+    for i = 1, 5 do
+        if mine[i] and GetProfessionInfo(mine[i]) == prof then has = true end
+    end
+    if not has then return "no" end
+    local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
+    for _, line in ipairs(data and data.lines or {}) do
+        if line.leftText == ITEM_SPELL_KNOWN then return "same" end
+    end
+    return "up"
+end
+
 -- group loot: the mark on the roll frame's icon and a green frame around the button to press:
--- Need on something better, Greed on anything else the addon can judge (to sell or
--- disenchant), either only when the game allows it. Plain items (recipes, bags...) get nothing
+-- Need on something better or a recipe you can learn, Greed on anything else the addon can
+-- judge (to sell or disenchant), either only when the game allows it. Plain items (bags...)
+-- get nothing
 local function markRollFrame(f)
     if not (f and f.rollID and f:IsShown()) then return end
     local ok, link = pcall(GetLootRollItemLink, f.rollID)
-    local v = ok and verdictOf(link) or nil
+    local v = ok and (recipeVerdict(link) or verdictOf(link)) or nil
     markOn(f.IconFrame or f, v)
     local c = f.LootButtonContainer or f
     local need, greed = c.NeedButton, c.GreedButton

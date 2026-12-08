@@ -1,3 +1,7 @@
+## 0.3.9
+
+- Recipes on a group loot roll get marks too. If it's for one of your professions and not learned yet, the icon gets a green arrow and Need gets the frame. If you already know it, "=" and Greed. If it's for a profession you don't have, a red X and Greed.
+
 ## 0.3.8
 
 - Quest rewards get their marks again. The quest window keeps its reward routine by value, so the addon's hook on it never ran and the choice of rewards stayed unmarked; the addon now hooks the routine that shows the quest's details and rewards.
