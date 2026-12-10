@@ -1,3 +1,7 @@
+## 0.3.10
+
+- Fixed a Lua error on a group loot roll of a recipe (Bags.lua:204): the game has no GetItemSubClassInfo; the recipe's profession now comes from the item itself.
+
 ## 0.3.9
 
 - Recipes on a group loot roll get marks too. If it's for one of your professions and not learned yet, the icon gets a green arrow and Need gets the frame. If you already know it, "=" and Greed. If it's for a profession you don't have, a red X and Greed.

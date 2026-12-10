@@ -199,10 +199,8 @@ end
 local RECIPE_CLASS = Enum.ItemClass and Enum.ItemClass.Recipe or 9
 local function recipeVerdict(link)
     if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return nil end
-    local _, _, _, _, _, classID, subID = C_Item.GetItemInfoInstant(link)
-    if classID ~= RECIPE_CLASS or not subID or subID == 0 then return nil end
-    local prof = GetItemSubClassInfo(RECIPE_CLASS, subID)
-    if not prof then return nil end
+    local _, _, prof, _, _, classID, subID = C_Item.GetItemInfoInstant(link) -- prof: "Leatherworking"...
+    if classID ~= RECIPE_CLASS or not subID or subID == 0 or not prof then return nil end
     local mine = { GetProfessions() } -- prof1, prof2, first aid, fishing, cooking (nil when none)
     local has = false
     for i = 1, 5 do
