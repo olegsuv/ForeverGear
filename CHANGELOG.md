@@ -1,3 +1,7 @@
+## 0.3.11
+
+- Auto sell keeps your profession tools. The Skinning Knife, Mining Pick, Blacksmith Hammer and Arclight Spanner are white weapons the game counts as gear, so they were sold as "no better than yours"; fishing poles too. Forever Loot's make-room panel no longer offers them either.
+
 ## 0.3.10
 
 - Fixed a Lua error on a group loot roll of a recipe (Bags.lua:204): the game has no GetItemSubClassInfo; the recipe's profession now comes from the item itself.

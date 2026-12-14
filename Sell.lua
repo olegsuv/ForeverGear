@@ -5,10 +5,13 @@ local ADDON, ns = ...
 -- that is no better than what you wear (worn or not). Gear you are too low for stays when it
 -- will be an upgrade. Kept: blue and better, greens when you have Enchanting (they get
 -- disenchanted), and an unbound green that sells on the auction house (Auctionator's price) for
--- at least twice the vendor price.
+-- at least twice the vendor price. Profession tools that are weapons too (Skinning Knife, Mining
+-- Pick, Blacksmith Hammer, Arclight Spanner, fishing poles) are never sold.
 ---------------------------------------------------------------------------
 local DISENCHANT = 13262
 local QUEST_CLASS = 12
+local WEAPON_CLASS = 2
+local TOOL_SUBCLASS = { [14] = true, [20] = true } -- Miscellaneous (the tools), Fishing Poles
 local AUCTION_FACTOR = 2
 
 local function canDisenchant()
@@ -28,8 +31,9 @@ local function reason(bag, slot)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     if not info or type(info.hyperlink) ~= "string" or info.isLocked or info.hasNoValue then return nil end
     local link = info.hyperlink
-    local _, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(link)
+    local _, _, _, equipLoc, _, classID, subclassID = C_Item.GetItemInfoInstant(link)
     if classID == QUEST_CLASS then return nil end
+    if classID == WEAPON_CLASS and TOOL_SUBCLASS[subclassID] then return nil end
     local price = select(11, C_Item.GetItemInfo(link))
     if not price or price <= 0 then return nil end
     local quality = info.quality or 0
