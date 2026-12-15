@@ -6,22 +6,22 @@
 
 For **WoW Forever** (Interface 16001):
 
-- Marks on bag items next to what you wear: a green arrow up on better gear, a red arrow down
-  on worse, "=" on the same, a red X on gear you can't use (default bags, Bagnon and Baganator;
+- Marks on bag items next to what you wear: a green arrow up on better gear, a yellow one on
+  gear that is better once you reach its level, a red arrow down on worse, "=" on the same, a red X on gear you can't use (default bags, Bagnon and Baganator;
   Bagnon and Baganator draw their own arrow for "better").
 - "Upgrade score" line in every gear tooltip, including the "Equipped" comparison tooltip,
   with the difference to what you wear.
 
 - The same marks wherever an item shows before it is yours: the loot window, group loot rolls,
   the "You received" toast, quest rewards and the merchant. On a group loot roll a green frame
-  shows the button to press: Need on better gear, Greed on other gear you could sell or
+  shows the button to press: Need on better gear (yellow arrow included), Greed on other gear you could sell or
   disenchant.
 
 ![Green arrow on a group loot roll](media/screenshot-roll.png)
 
 The score weighs stats for your class (rough leveling values), weapon damage per second
 and "Equip:" bonuses. Items you can't use (armor or weapon skill, class; thrown weapons for
-hunters) get the red X; gear you are too low for gets its arrow once you reach its level.
+hunters) get the red X.
 
 Optional (off by default): at a vendor, sell gray items and white / green gear you can't use or
 that is no better than what you wear, and list in chat what went and why. Kept: blue and better,

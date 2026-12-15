@@ -261,21 +261,20 @@ function ns.IsUpgrade(link)
     return ns.Ahead(score, eq) > 0
 end
 
--- the item next to what you wear: "up" (better), "down" (worse), "same" (the same score, or
--- the very item you wear), "no" (you can't use it: wrong class, armor or weapon skill). nil
--- when it is not gear, not loaded yet, not comparable (a dagger against your shield) or
--- still above your level
+-- the item next to what you wear: "up" (better), "later" (better, once you reach its level),
+-- "down" (worse), "same" (the same score, or the very item you wear), "no" (you can't use it:
+-- wrong class, armor or weapon skill). nil when it is not gear, not loaded yet or not
+-- comparable (a dagger against your shield)
 function ns.Verdict(link)
     local score, usable, loc = ns.ItemScore(link)
     if loc and (SKIP[loc] or not SLOTS[loc]) then return nil end
     if usable == false then return "no" end
     if score == nil then return nil end
     if ns.IsEquipped(link) then return "same" end
-    if ns.LevelLocked(link) then return nil end
     local eq = ns.EquippedScore(loc)
     if not eq then return nil end
     local a = ns.Ahead(score, eq)
-    if a > 0 then return "up" end
+    if a > 0 then return ns.LevelLocked(link) and "later" or "up" end
     if a < 0 then return "down" end
     return "same"
 end

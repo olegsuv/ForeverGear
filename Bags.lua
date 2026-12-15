@@ -125,7 +125,8 @@ end
 -- Default bags (no Bagnon): our own small arrow on container buttons
 ---------------------------------------------------------------------------
 -- the mark on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...): a
--- green arrow up (better), a red arrow down (worse), "=" (the same) or a red X (can't use it)
+-- green arrow up (better), a yellow one (better once you reach its level), a red arrow down
+-- (worse), "=" (the same) or a red X (can't use it)
 local function markOn(button, verdict, skipUp)
     local m = button.foreverGearMark
     if not verdict or (skipUp and verdict == "up") then
@@ -148,10 +149,12 @@ local function markOn(button, verdict, skipUp)
         m.text:SetPoint("TOPLEFT", 3, -1)
         button.foreverGearMark = m
     end
-    if verdict == "up" or verdict == "down" then
+    if verdict == "up" or verdict == "later" or verdict == "down" then
         m.text:Hide()
         if verdict == "up" then
             m.arrow:SetRotation(0); m.arrow:SetDesaturated(false); m.arrow:SetVertexColor(1, 1, 1)
+        elseif verdict == "later" then
+            m.arrow:SetRotation(0); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.85, 0.2)
         else
             m.arrow:SetRotation(math.pi); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.25, 0.25)
         end
@@ -215,7 +218,8 @@ local function recipeVerdict(link)
 end
 
 -- group loot: the mark on the roll frame's icon and a green frame around the button to press:
--- Need on something better or a recipe you can learn, Greed on anything else the addon can
+-- Need on something better (now or once you reach its level: what drops is usually bound) or a
+-- recipe you can learn, Greed on anything else the addon can
 -- judge (to sell or disenchant), either only when the game allows it. Plain items (bags...)
 -- get nothing
 local function markRollFrame(f)
@@ -226,7 +230,7 @@ local function markRollFrame(f)
     local c = f.LootButtonContainer or f
     local need, greed = c.NeedButton, c.GreedButton
     local pick
-    if v == "up" and need and need:IsShown() and need:IsEnabled() then
+    if (v == "up" or v == "later") and need and need:IsShown() and need:IsEnabled() then
         pick = need
     elseif v and greed and greed:IsShown() and greed:IsEnabled() then
         pick = greed

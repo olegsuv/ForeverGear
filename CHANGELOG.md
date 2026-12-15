@@ -1,3 +1,7 @@
+## 0.3.12
+
+- Gear you are still too low for gets a mark too. A yellow arrow means it's better than yours once you reach its level, and the other marks work as before. Until now nothing showed, so two Princess Theradras drops (level 49) on a group roll had no mark and no button picked. On a group roll the yellow arrow frames Need, since dungeon drops bind when picked up.
+
 ## 0.3.11
 
 - Auto sell keeps your profession tools. The Skinning Knife, Mining Pick, Blacksmith Hammer and Arclight Spanner are white weapons the game counts as gear, so they were sold as "no better than yours"; fishing poles too. Forever Loot's make-room panel no longer offers them either.
