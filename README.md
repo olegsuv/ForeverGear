@@ -8,7 +8,7 @@ For **WoW Forever** (Interface 16001):
 
 - Marks on bag items next to what you wear: a green arrow up on better gear, a yellow one on
   gear that is better once you reach its level, a red arrow down on worse, "=" on the same, a red X on gear you can't use (default bags, Bagnon and Baganator;
-  Bagnon and Baganator draw their own arrow for "better").
+  Bagnon draws its own arrow for "better"; in Baganator the marks sit in the top right corner).
 - "Upgrade score" line in every gear tooltip, including the "Equipped" comparison tooltip,
   with the difference to what you wear.
 

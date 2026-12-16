@@ -1,3 +1,8 @@
+## 0.3.13
+
+- Baganator: the marks show in its bags now, in the top right corner of the icon (move it in Baganator > Customise > Icons, "Forever Gear"). Baganator draws icon marks only through its corner widgets; the upgrade plugin from 0.3.5 fed only its Upgrades category, so no arrow showed.
+- Bagnon: fixed the red arrow, "=" and X on Bagnon's bag icons. They called a function defined further down the file, which was not there yet.
+
 ## 0.3.12
 
 - Gear you are still too low for gets a mark too. A yellow arrow means it's better than yours once you reach its level, and the other marks work as before. Until now nothing showed, so two Princess Theradras drops (level 49) on a group roll had no mark and no button picked. On a group roll the yellow arrow frames Need, since dungeon drops bind when picked up.

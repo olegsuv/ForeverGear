@@ -49,6 +49,71 @@ local function addScoreLine(tooltip, data)
 end
 
 ---------------------------------------------------------------------------
+-- Default bags (no Bagnon): our own small arrow on container buttons
+---------------------------------------------------------------------------
+-- the mark on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...): a
+-- green arrow up (better), a yellow one (better once you reach its level), a red arrow down
+-- (worse), "=" (the same) or a red X (can't use it)
+local function newMark(parent)
+    local m = CreateFrame("Frame", nil, parent)
+    local t = m:CreateTexture(nil, "OVERLAY", nil, 7)
+    local okAtlas = pcall(t.SetAtlas, t, "bags-greenarrow", true)
+    if not okAtlas or not t:GetAtlas() then
+        t:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
+        t:SetSize(16, 16)
+    end
+    t:SetPoint("TOPLEFT", 1, -1)
+    m.arrow = t
+    m.text = m:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    m.text:SetPoint("TOPLEFT", 3, -1)
+    return m
+end
+
+local function paintMark(m, verdict)
+    if verdict == "up" or verdict == "later" or verdict == "down" then
+        m.text:Hide()
+        if verdict == "up" then
+            m.arrow:SetRotation(0); m.arrow:SetDesaturated(false); m.arrow:SetVertexColor(1, 1, 1)
+        elseif verdict == "later" then
+            m.arrow:SetRotation(0); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.85, 0.2)
+        else
+            m.arrow:SetRotation(math.pi); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.25, 0.25)
+        end
+        m.arrow:Show()
+    else
+        m.arrow:Hide()
+        if verdict == "same" then
+            m.text:SetText("="); m.text:SetTextColor(0.85, 0.85, 0.85)
+        else
+            m.text:SetText("X"); m.text:SetTextColor(1, 0.25, 0.25)
+        end
+        m.text:Show()
+    end
+    m:Show()
+end
+
+local function markOn(button, verdict, skipUp)
+    local m = button.foreverGearMark
+    if not verdict or (skipUp and verdict == "up") then
+        if m then m:Hide() end
+        return
+    end
+    if not m then
+        m = newMark(button)
+        m:SetAllPoints()
+        m:SetFrameLevel(button:GetFrameLevel() + 5)
+        button.foreverGearMark = m
+    end
+    paintMark(m, verdict)
+end
+
+local function verdictOf(link)
+    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return nil end
+    local ok, v = pcall(ns.Verdict, link)
+    return ok and v or nil
+end
+
+---------------------------------------------------------------------------
 -- Bag arrows: Bagnon draws its own upgrade arrow and asks Pawn; we answer instead.
 ---------------------------------------------------------------------------
 local function refreshBagnon()
@@ -57,22 +122,43 @@ local function refreshBagnon()
 end
 
 ---------------------------------------------------------------------------
--- Baganator: its own upgrade arrow (a corner widget) asks an "upgrade plugin"; we register one.
--- Baganator picks it when no other plugin is chosen (Customise > Icons > Upgrade plugin).
+-- Baganator draws icon marks only through "corner widgets": ours shows all the marks, top
+-- right by default (top left holds Baganator's item level; Customise > Icons moves it).
+-- The "upgrade plugin" only feeds Baganator's Upgrades category and search; we register
+-- that too, and Baganator picks it when no other is chosen.
 ---------------------------------------------------------------------------
 local BAGANATOR_ID = "forever_gear"
 local baganatorHooked = false
 
+local function baganatorCorner(m, details)
+    local link = details and details.itemLink
+    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return false end
+    if details.itemID and C_Item.IsItemDataCachedByID and not C_Item.IsItemDataCachedByID(details.itemID) then
+        return nil -- not loaded yet, Baganator asks again
+    end
+    local v = verdictOf(link)
+    if not v then return false end
+    paintMark(m, v)
+    return true
+end
+
 local function hookBaganator()
     if baganatorHooked then return true end
     local api = _G.Baganator and _G.Baganator.API
-    if not (api and api.RegisterUpgradePlugin) then return false end
-    local ok = pcall(api.RegisterUpgradePlugin, "Forever Gear", BAGANATOR_ID, function(link)
-        if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return false end
-        local fine, up = pcall(ns.IsUpgrade, link)
-        if not fine then return false end
-        return up -- nil = not loaded yet, Baganator asks again
-    end)
+    if not (api and api.RegisterCornerWidget) then return false end
+    local ok = pcall(api.RegisterCornerWidget, "Forever Gear", BAGANATOR_ID, baganatorCorner, function(button)
+        local m = newMark(button)
+        m:SetSize(16, 16)
+        return m
+    end, { corner = "top_right", priority = 1 })
+    if api.RegisterUpgradePlugin then
+        pcall(api.RegisterUpgradePlugin, "Forever Gear", BAGANATOR_ID, function(link)
+            if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return false end
+            local fine, up = pcall(ns.IsUpgrade, link)
+            if not fine then return false end
+            return up -- nil = not loaded yet, Baganator asks again
+        end)
+    end
     baganatorHooked = ok
     return ok
 end
@@ -119,62 +205,6 @@ local function hookBagnon()
         end
     end
     return true
-end
-
----------------------------------------------------------------------------
--- Default bags (no Bagnon): our own small arrow on container buttons
----------------------------------------------------------------------------
--- the mark on a button (bag slot, loot row, roll icon, toast, quest reward, merchant...): a
--- green arrow up (better), a yellow one (better once you reach its level), a red arrow down
--- (worse), "=" (the same) or a red X (can't use it)
-local function markOn(button, verdict, skipUp)
-    local m = button.foreverGearMark
-    if not verdict or (skipUp and verdict == "up") then
-        if m then m:Hide() end
-        return
-    end
-    if not m then
-        m = CreateFrame("Frame", nil, button)
-        m:SetAllPoints()
-        m:SetFrameLevel(button:GetFrameLevel() + 5)
-        local t = m:CreateTexture(nil, "OVERLAY", nil, 7)
-        local okAtlas = pcall(t.SetAtlas, t, "bags-greenarrow", true)
-        if not okAtlas or not t:GetAtlas() then
-            t:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
-            t:SetSize(16, 16)
-        end
-        t:SetPoint("TOPLEFT", 1, -1)
-        m.arrow = t
-        m.text = m:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        m.text:SetPoint("TOPLEFT", 3, -1)
-        button.foreverGearMark = m
-    end
-    if verdict == "up" or verdict == "later" or verdict == "down" then
-        m.text:Hide()
-        if verdict == "up" then
-            m.arrow:SetRotation(0); m.arrow:SetDesaturated(false); m.arrow:SetVertexColor(1, 1, 1)
-        elseif verdict == "later" then
-            m.arrow:SetRotation(0); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.85, 0.2)
-        else
-            m.arrow:SetRotation(math.pi); m.arrow:SetDesaturated(true); m.arrow:SetVertexColor(1, 0.25, 0.25)
-        end
-        m.arrow:Show()
-    else
-        m.arrow:Hide()
-        if verdict == "same" then
-            m.text:SetText("="); m.text:SetTextColor(0.85, 0.85, 0.85)
-        else
-            m.text:SetText("X"); m.text:SetTextColor(1, 0.25, 0.25)
-        end
-        m.text:Show()
-    end
-    m:Show()
-end
-
-local function verdictOf(link)
-    if not (ns.db and ns.db.arrows) or type(link) ~= "string" then return nil end
-    local ok, v = pcall(ns.Verdict, link)
-    return ok and v or nil
 end
 
 local function markButton(button, bag, slot)
