@@ -19,8 +19,10 @@ For **WoW Forever** (Interface 16001):
 
 ![Green arrow on a group loot roll](media/screenshot-roll.png)
 
-The score weighs stats for your class (rough leveling values), weapon damage per second
-and "Equip:" bonuses. Items you can't use (armor or weapon skill, class; thrown weapons for
+The score weighs stats for your class and spec (rough leveling values), weapon damage per
+second and "Equip:" bonuses. Druids, paladins, shamans, priests and warriors get the spec of
+the talent tree with the most points, or pick one in the settings (per character): a
+Restoration druid scores healing gear, not Balance's. The tooltip line names the spec. Items you can't use (armor or weapon skill, class; thrown weapons for
 hunters) get the red X.
 
 Optional (off by default): at a vendor, sell gray items and white / green gear you can't use or
@@ -33,5 +35,6 @@ on the auction house (Auctionator), and gear that will be an upgrade once you re
 ![Settings window](media/screenshot-settings.png)
 
 `/fgear` – settings in Options > AddOns (also the minimap button and the addons menu).
+`/fgear spec` – which talent tree the addon sees and whose weights score your gear.
 
 MIT License.

@@ -312,6 +312,42 @@ function Window:AddButtons(list)
     self.y = self.y - 30
 end
 
+-- one value out of a few, as a row of buttons with the chosen one lit:
+-- AddChoice(label, { {value, text}, ... }, get, set); text may be a function (redrawn on Refresh)
+function Window:AddChoice(label, list, get, set)
+    local title = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    title:SetPoint("TOPLEFT", 22, self.y)
+    title:SetText(label)
+    self.y = self.y - 16
+    local w = (self.width - 44 - (#list - 1) * 6) / #list
+    local buttons = {}
+    for i, item in ipairs(list) do
+        local b = tryFrame("Button", nil, self, "UIPanelButtonTemplate")
+        b:SetSize(w, 22)
+        b:SetPoint("TOPLEFT", 22 + (i - 1) * (w + 6), self.y)
+        b:SetScript("OnClick", function()
+            set(item[1])
+            self:Refresh()
+        end)
+        buttons[i] = b
+    end
+    local row = {}
+    function row.Refresh()
+        local v = get()
+        for i, b in ipairs(buttons) do
+            local item = list[i]
+            local on = item[1] == v
+            b:SetText(type(item[2]) == "function" and item[2]() or item[2])
+            local fs = b:GetFontString()
+            if fs then fs:SetTextColor(on and 0.2 or 1, 1, on and 0.2 or 1) end
+            if on then b:LockHighlight() else b:UnlockHighlight() end
+        end
+    end
+    self.controls[#self.controls + 1] = row
+    self.y = self.y - 30
+    return row
+end
+
 ---------------------------------------------------------------------------
 -- The other Forever addons: a "Get it" link for the ones you don't have
 ---------------------------------------------------------------------------

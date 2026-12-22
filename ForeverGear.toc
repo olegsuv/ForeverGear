@@ -4,6 +4,7 @@
 ## Author: olegsuv
 ## Version: @project-version@
 ## SavedVariables: ForeverGearDB
+## SavedVariablesPerCharacter: ForeverGearCharDB
 ## IconTexture: Interface\Icons\INV_Chest_Chain_05
 ## AddonCompartmentFunc: ForeverGear_OnAddonCompartmentClick
 ## OptionalDeps: Bagnon, Baganator

@@ -1,3 +1,7 @@
+## 0.3.14
+
+- Stats are weighed for your spec. Druids, paladins, shamans, priests and warriors get the weights of the talent tree with the most points, so a Restoration druid gets arrows on healing gear and no longer on Balance's. You can also pick the spec yourself in the settings ("Weigh stats for", per character). The tooltip line names the spec it scored for. `/fgear spec` shows what the addon reads from your talents.
+
 ## 0.3.13
 
 - Baganator: the marks show in its bags now, in the top right corner of the icon (move it in Baganator > Customise > Icons, "Forever Gear"). Baganator draws icon marks only through its corner widgets; the upgrade plugin from 0.3.5 fed only its Upgrades category, so no arrow showed.

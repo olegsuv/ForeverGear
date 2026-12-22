@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Upgrade score: stats weighted for your class (rough leveling values),
+-- Upgrade score: stats weighted for your class and spec (rough leveling values),
 -- weapon damage per second, and "Equip:" bonuses read from the tooltip.
 
 ns.DEFAULTS = { arrows = true, tooltip = true, minGainPct = 0 } -- better when ahead by more than this % of what you wear (0: any gain)
@@ -19,6 +19,38 @@ local W = {
     MAGE    = { INT = 1, SPI = 0.5, STA = 0.45, SP = 1, CRIT = 12, HIT = 12, MP5 = 1.5, ARMOR = 0.005, RANGED_DPS = 4, MELEE_DPS = 0.3 },
     WARLOCK = { INT = 0.9, STA = 0.7, SPI = 0.4, SP = 1, CRIT = 10, HIT = 12, MP5 = 1, ARMOR = 0.005, RANGED_DPS = 4, MELEE_DPS = 0.3 },
     PRIEST  = { INT = 1, SPI = 0.8, STA = 0.45, SP = 0.9, HEAL = 0.6, CRIT = 10, HIT = 10, MP5 = 1.5, ARMOR = 0.005, RANGED_DPS = 4, MELEE_DPS = 0.3 },
+}
+
+-- classes whose talent trees want different stats, in talent tab order; the class table above
+-- scores until the first talent point (or when the client tells nothing)
+local HEALER = { INT = 1, SPI = 0.6, STA = 0.4, HEAL = 1, SP = 0.9, MP5 = 2, CRIT = 8, ARMOR = 0.005, MELEE_DPS = 0.3, RANGED_DPS = 0.5 }
+local SPECS = {
+    DRUID = {
+        { key = "BALANCE", name = "Balance", w = { INT = 1, SPI = 0.4, STA = 0.45, SP = 1, HEAL = 0.2, CRIT = 12, HIT = 12, MP5 = 1.5, ARMOR = 0.005, MELEE_DPS = 0.3 } },
+        -- forms hit with attack power, not with the weapon
+        { key = "FERAL", name = "Feral", w = { AGI = 1, STR = 0.9, AP = 0.45, STA = 0.5, INT = 0.15, ARMOR = 0.02, CRIT = 14, HIT = 12, MELEE_DPS = 0.5 } },
+        { key = "RESTORATION", name = "Restoration", w = HEALER },
+    },
+    PALADIN = {
+        { key = "HOLY", name = "Holy", w = { INT = 1, SPI = 0.5, STA = 0.4, STR = 0.1, HEAL = 1, SP = 0.9, MP5 = 2, CRIT = 10, ARMOR = 0.01, MELEE_DPS = 0.5 } },
+        { key = "PROTECTION", name = "Protection", w = { STA = 1, STR = 0.7, AGI = 0.5, INT = 0.3, AP = 0.3, SP = 0.5, ARMOR = 0.04, HIT = 10, CRIT = 6, MELEE_DPS = 3 } },
+        { key = "RETRIBUTION", name = "Retribution", w = W.PALADIN },
+    },
+    SHAMAN = {
+        { key = "ELEMENTAL", name = "Elemental", w = { INT = 1, SPI = 0.3, STA = 0.45, SP = 1, HEAL = 0.2, CRIT = 12, HIT = 12, MP5 = 1.5, ARMOR = 0.01, MELEE_DPS = 0.5 } },
+        { key = "ENHANCEMENT", name = "Enhancement", w = { STR = 1, AGI = 0.7, AP = 0.5, STA = 0.45, INT = 0.3, ARMOR = 0.01, CRIT = 14, HIT = 12, MELEE_DPS = 9 } },
+        { key = "RESTORATION", name = "Restoration", w = HEALER },
+    },
+    PRIEST = {
+        { key = "DISCIPLINE", name = "Discipline", w = W.PRIEST },
+        { key = "HOLY", name = "Holy", w = HEALER },
+        { key = "SHADOW", name = "Shadow", w = { INT = 0.9, SPI = 0.6, STA = 0.5, SP = 1, CRIT = 10, HIT = 12, MP5 = 1, ARMOR = 0.005, RANGED_DPS = 4, MELEE_DPS = 0.3 } },
+    },
+    WARRIOR = {
+        { key = "ARMS", name = "Arms", w = W.WARRIOR },
+        { key = "FURY", name = "Fury", w = W.WARRIOR },
+        { key = "PROTECTION", name = "Protection", w = { STA = 1, STR = 0.7, AGI = 0.6, AP = 0.35, ARMOR = 0.04, HIT = 10, CRIT = 6, MELEE_DPS = 4, RANGED_DPS = 0.3 } },
+    },
 }
 
 local STAT_KEYS = {
@@ -62,11 +94,167 @@ local SLOTS = {
 }
 ns.SLOTS = SLOTS
 
+local _, CLASS = UnitClass("player")
+
+local function plain(v)
+    v = tonumber(v)
+    if v == nil or secret(v) then return nil end
+    return v
+end
+
+local function text(v)
+    return type(v) == "string" and not secret(v) and v or ""
+end
+
+-- talent trees in tab order, { name, points } each; nil when the client has no such API.
+-- Classic Era: GetTalentTabInfo answers name, icon, points, ...; later clients id, name, description, icon, points, ...
+local function legacyTrees()
+    if not (GetNumTalentTabs and GetTalentTabInfo) then return nil end
+    local ok, n = pcall(GetNumTalentTabs)
+    n = ok and plain(n)
+    if not n or n < 1 then return nil end
+    local trees = {}
+    for tab = 1, n do
+        local okTab, first, second, third, _, fifth = pcall(GetTalentTabInfo, tab)
+        if not okTab then return nil end
+        local old = type(first) == "string"
+        trees[tab] = { name = text(old and first or second), points = plain(old and third or fifth) or 0 }
+    end
+    return trees
+end
+
+-- WoW Forever: the talents are a trait tree whose groups are the three tabs
+local function traitTrees()
+    local T, CT, S = C_Traits, C_ClassTalents, C_SpecializationInfo
+    if not (T and T.GetConfigInfo and T.GetTreeNodes and T.GetNodeInfo and T.GetGroupDisplayInfoByTreeID) then return nil end
+    local configID
+    if CT and CT.GetActiveConfigID then
+        local ok, id = pcall(CT.GetActiveConfigID)
+        configID = ok and plain(id)
+    end
+    if not configID and S and S.GetActiveSpecGroup and S.GetCombatConfigIDForSpecGroup then
+        local ok, group = pcall(S.GetActiveSpecGroup)
+        group = ok and plain(group)
+        if group then
+            local okId, id = pcall(S.GetCombatConfigIDForSpecGroup, group)
+            configID = okId and plain(id)
+        end
+    end
+    if not configID then return nil end
+    local okC, config = pcall(T.GetConfigInfo, configID)
+    local treeID = okC and type(config) == "table" and type(config.treeIDs) == "table" and plain(config.treeIDs[1])
+    if not treeID then return nil end
+    local okD, displays = pcall(T.GetGroupDisplayInfoByTreeID, treeID)
+    if not okD or type(displays) ~= "table" then return nil end
+    local trees, byGroup = {}, {}
+    for _, d in ipairs(displays) do
+        local id = type(d) == "table" and plain(d.groupID)
+        if id then
+            local t = { name = text(d.displayName), points = 0, order = plain(d.orderIndex) or #trees }
+            trees[#trees + 1] = t
+            byGroup[id] = t
+        end
+    end
+    if #trees == 0 then return nil end
+    table.sort(trees, function(a, b) return a.order < b.order end)
+    local okN, nodes = pcall(T.GetTreeNodes, treeID)
+    if not okN or type(nodes) ~= "table" then return nil end
+    for _, nodeID in ipairs(nodes) do
+        local okI, info = pcall(T.GetNodeInfo, configID, nodeID)
+        if okI and type(info) == "table" and info.isVisible ~= false and type(info.groupIDs) == "table" then
+            local rank = plain(info.ranksPurchased) or 0
+            if rank <= 0 then rank = plain(info.activeRank) or 0 end
+            if rank > 0 then
+                for _, g in ipairs(info.groupIDs) do
+                    local t = byGroup[plain(g) or 0]
+                    if t then
+                        t.points = t.points + rank
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return trees
+end
+
+local READERS = { { "tabs", legacyTrees }, { "traits", traitTrees } }
+
+-- the talent tree with the most points: tab index, its name; nil before the first point.
+-- report: what each reader saw, for /fgear spec
+local function talentTree(report)
+    for _, r in ipairs(READERS) do
+        local ok, trees = pcall(r[2])
+        if report then
+            local parts = {}
+            if not ok then parts[1] = "error"
+            elseif not trees then parts[1] = "none"
+            else
+                for i, t in ipairs(trees) do parts[i] = ("%s %d"):format(t.name ~= "" and t.name or ("#" .. i), t.points) end
+            end
+            report[#report + 1] = r[1] .. ": " .. table.concat(parts, ", ")
+        end
+        if ok and trees then
+            local best
+            for i, t in ipairs(trees) do
+                if t.points > 0 and (not best or t.points > trees[best].points) then best = i end
+            end
+            if best then return best, trees[best].name end
+        end
+    end
+    return nil
+end
+
+-- the specs to pick from for your class (nil: one set of weights fits the whole class)
+function ns.Specs() return SPECS[CLASS] end
+
+-- the tree's own name first ("Feral Combat" is Feral), its place in the tabs when the
+-- client is not in English
+local function specOf(specs, index, name)
+    if name and name ~= "" then
+        local lower = name:lower()
+        for _, s in ipairs(specs) do
+            if lower:find(s.name:lower(), 1, true) then return s end
+        end
+    end
+    return index and specs[index]
+end
+
+local function resolveSpec()
+    local specs = SPECS[CLASS]
+    if not specs then return nil end
+    local pick = ns.cdb and ns.cdb.spec
+    for _, s in ipairs(specs) do
+        if s.key == pick then return s, false end
+    end
+    local index, name = talentTree()
+    return specOf(specs, index, name), true
+end
+
+-- the spec that scores items: the one picked in the options, else your talents';
+-- second value: true when the talents decided. Kept until ResetWeights (tooltips ask often)
+local active
+function ns.ActiveSpec()
+    if not active then active = { resolveSpec() } end
+    return active[1], active[2]
+end
+
+-- what the addon reads from the client and what it scores with: lines for chat
+function ns.SpecReport()
+    local report = {}
+    local index, name = talentTree(report)
+    report[#report + 1] = ("most points: %s"):format(index and (name ~= "" and name or ("tree " .. index)) or "none")
+    local spec, byTalents = ns.ActiveSpec()
+    report[#report + 1] = ("weights: %s"):format(spec and (spec.name .. (byTalents and " (talents)" or " (picked)"))
+        or (ns.Specs() and "class (no talent points read)" or "class (one set for every spec)"))
+    return report
+end
+
 local weights
 local function getWeights()
     if not weights then
-        local _, class = UnitClass("player")
-        weights = W[class] or W.WARRIOR
+        local spec = ns.ActiveSpec()
+        weights = (spec and spec.w) or W[CLASS] or W.WARRIOR
     end
     return weights
 end
@@ -94,6 +282,12 @@ end
 -- cache: link -> { score, usable, equipLoc } ; cleared on level up
 local cache = {}
 function ns.ClearCache() wipe(cache) end
+
+-- talents or the picked spec changed: weigh the stats again
+function ns.ResetWeights()
+    weights, active = nil, nil
+    wipe(cache)
+end
 
 -- returns score, usable, equipLoc  (nil if the item is not loaded yet)
 local function itemScore(link)
@@ -155,7 +349,7 @@ local function itemScore(link)
         return nil -- tooltip not ready
     end
     -- a hunter's shots need a bow, gun or crossbow: a thrown weapon is a dead ranged slot
-    if equipLoc == "INVTYPE_THROWN" and select(2, UnitClass("player")) == "HUNTER" then usable = false end
+    if equipLoc == "INVTYPE_THROWN" and CLASS == "HUNTER" then usable = false end
 
     score = math.floor(score * 10 + 0.5) / 10
     cache[link] = { score = score, usable = usable, loc = equipLoc }

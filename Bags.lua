@@ -45,6 +45,8 @@ local function addScoreLine(tooltip, data)
             text = ("|cff66ccffUpgrade score %s|r"):format(score)
         end
     end
+    local spec = ns.ActiveSpec()
+    if spec then text = text .. (" |cff888888%s|r"):format(spec.name) end -- whose weights these are
     tooltip:AddLine(text)
 end
 
@@ -416,6 +418,9 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             end
             ForeverGearDB.margin, ForeverGearDB.marginPct = nil, nil -- 0.3.1: minGainPct, any gain by default
             ns.db = ForeverGearDB
+            ForeverGearCharDB = ForeverGearCharDB or {}
+            ns.cdb = ForeverGearCharDB -- the spec picked for this character
+            ns.ResetWeights()
         end
         if not usingBagnon then usingBagnon = hookBagnon() end
         hookBaganator()
@@ -427,12 +432,17 @@ frame:SetScript("OnEvent", function(_, event, arg1)
                 pcall(addScoreLine, tt, data)
             end)
         end
+        ns.ResetWeights() -- talents are known by now
         if ns.InitOptions then ns.InitOptions() end
         hookElsewhere()
     elseif event == "LOOT_OPENED" or event == "QUEST_ITEM_UPDATE" then
         C_Timer.After(0, markElsewhere)
     elseif event == "PLAYER_LEVEL_UP" or event == "SKILL_LINES_CHANGED" then
         ns.ClearCache()
+        refreshSoon(0.1)
+    elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE"
+        or event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "PLAYER_SPECIALIZATION_CHANGED" then
+        ns.ResetWeights() -- the tree with the most points may be another now
         refreshSoon(0.1)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         refreshSoon(0.3) -- items that were not loaded yet
@@ -449,7 +459,8 @@ end)
 
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
                      "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "START_LOOT_ROLL",
-                     "LOOT_OPENED", "QUEST_ITEM_UPDATE" }) do
+                     "LOOT_OPENED", "QUEST_ITEM_UPDATE", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE",
+                     "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED" }) do
     pcall(frame.RegisterEvent, frame, e)
 end
 
