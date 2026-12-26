@@ -6,13 +6,23 @@ local ADDON, ns = ...
 -- will be an upgrade. Kept: blue and better, greens when you have Enchanting (they get
 -- disenchanted), and an unbound green that sells on the auction house (Auctionator's price) for
 -- at least twice the vendor price. Profession tools that are weapons too (Skinning Knife, Mining
--- Pick, Blacksmith Hammer, Arclight Spanner, fishing poles) are never sold.
+-- Pick, Blacksmith Hammer, Arclight Spanner, fishing poles) and cosmetics (Red Winter Hat) are
+-- never sold.
 ---------------------------------------------------------------------------
 local DISENCHANT = 13262
 local QUEST_CLASS = 12
 local WEAPON_CLASS = 2
 local TOOL_SUBCLASS = { [14] = true, [20] = true } -- Miscellaneous (the tools), Fishing Poles
+local ARMOR_CLASS = 4
+local COSMETIC_SUBCLASS = Enum.ItemArmorSubclass and Enum.ItemArmorSubclass.Cosmetic or 5
 local AUCTION_FACTOR = 2
+
+local function isCosmetic(link, classID, subclassID)
+    if classID == ARMOR_CLASS and subclassID == COSMETIC_SUBCLASS then return true end
+    if not C_Item.IsCosmeticItem then return false end
+    local ok, cosmetic = pcall(C_Item.IsCosmeticItem, link)
+    return ok and cosmetic == true
+end
 
 local function canDisenchant()
     return IsPlayerSpell and IsPlayerSpell(DISENCHANT) or false
@@ -34,6 +44,7 @@ local function reason(bag, slot)
     local _, _, _, equipLoc, _, classID, subclassID = C_Item.GetItemInfoInstant(link)
     if classID == QUEST_CLASS then return nil end
     if classID == WEAPON_CLASS and TOOL_SUBCLASS[subclassID] then return nil end
+    if isCosmetic(link, classID, subclassID) then return nil end
     local price = select(11, C_Item.GetItemInfo(link))
     if not price or price <= 0 then return nil end
     local quality = info.quality or 0

@@ -1,3 +1,7 @@
+## 0.3.15
+
+- Auto sell keeps cosmetics. A Red Winter Hat scored below your helmet, so it went to the vendor as "no better than yours".
+
 ## 0.3.14
 
 - Stats are weighed for your spec. Druids, paladins, shamans, priests and warriors get the weights of the talent tree with the most points, so a Restoration druid gets arrows on healing gear and no longer on Balance's. You can also pick the spec yourself in the settings ("Weigh stats for", per character). The tooltip line names the spec it scored for. `/fgear spec` shows what the addon reads from your talents.

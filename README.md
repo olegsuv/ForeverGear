@@ -28,7 +28,7 @@ hunters) get the red X.
 Optional (off by default): at a vendor, sell gray items and white / green gear you can't use or
 that is no better than what you wear, and list in chat what went and why. Kept: blue and better,
 greens when you have Enchanting (disenchant them), unbound greens worth twice the vendor price
-on the auction house (Auctionator), and gear that will be an upgrade once you reach its level.
+on the auction house (Auctionator), cosmetics, and gear that will be an upgrade once you reach its level.
 
 ![What was sold and why, in chat](media/screenshot-sold.png)
 
